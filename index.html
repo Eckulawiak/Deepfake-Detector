@@ -4,153 +4,104 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Video Analyzer</title>
+    <title>Gemini Deepfake Detection Dashboard</title>
     <style>
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background-color: #f4f4f9;
-            color: #333;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
+            font-family: sans-serif;
+            max-width: 700px;
+            margin: 50px auto;
+            padding: 20px;
         }
 
-        .container {
-            background-color: #fff;
-            padding: 2rem;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-            width: 100%;
-            max-width: 600px;
-        }
-
-        h1 {
-            text-align: center;
-            color: #444;
-        }
-
-        form {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-
-        input,
         textarea {
-            padding: 0.8rem;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-            font-size: 1rem;
+            width: 100%;
+            height: 120px;
+            margin-bottom: 10px;
+            padding: 10px;
+            box-sizing: border-box;
         }
 
         button {
-            padding: 0.8rem;
+            padding: 10px 15px;
             background-color: #007bff;
             color: white;
             border: none;
-            border-radius: 4px;
-            font-size: 1rem;
             cursor: pointer;
-            transition: background-color 0.2s;
+            margin-top: 10px;
         }
 
-        button:hover {
-            background-color: #0056b3;
-        }
-
-        button:disabled {
-            background-color: #ccc;
-            cursor: not-allowed;
-        }
-
-        #result {
-            margin-top: 1.5rem;
-            padding: 1rem;
-            background-color: #e9ecef;
-            border: 1px solid #dee2e6;
-            border-radius: 4px;
+        #response-container,
+        #mediaResult {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ccc;
             white-space: pre-wrap;
-            /* Preserve line breaks in the output */
+            background-color: #f9f9f9;
         }
 
-        .hidden {
-            display: none;
+        .loading {
+            color: #007bff;
         }
     </style>
 </head>
 
 <body>
 
-    <div class="container">
-        <h1>Analyze a YouTube Video</h1>
-        <form id="generate-form">
-            <textarea id="prompt-input" rows="3" placeholder="Enter your prompt (e.g., 'Summarize this video.')"
-                required></textarea>
-            <input type="url" id="youtube-url-input" placeholder="Enter YouTube video URL" required>
-            <button type="submit" id="generate-button">Generate</button>
-        </form>
-        <div id="result" class="hidden"></div>
-    </div>
+    <h1>Gemini AI Deepfake Detection Dashboard</h1>
+
+    <p>
+        This tool detects whether an uploaded image or video shows signs of being
+        AI-generated or manipulated (a deepfake). Choose a file and the system will
+        analyze facial features, lighting, texture patterns, and other forensic cues
+        to estimate the likelihood of deepfake activity. Use this to explore how AI can identify visual
+        inconsistencies and better understand the risks of synthetic media.
+    </p>
+
+    <!-- MEDIA UPLOAD -->
+    <h2>Upload Image or Video for Deepfake Analysis</h2>
+    <input type="file" id="uploadFile" accept="image/*,video/mp4">
+    <button onclick="analyzeMedia()">Analyze Media</button>
+
+    <div id="mediaResult"></div>
 
     <script>
-        const form = document.getElementById('generate-form');
-        const promptInput = document.getElementById('prompt-input');
-        const youtubeUrlInput = document.getElementById('youtube-url-input');
-        const generateButton = document.getElementById('generate-button');
-        const resultDiv = document.getElementById('result');
+        /* IMAGE + VIDEO ANALYSIS */
+        async function analyzeMedia() {
+            const fileInput = document.getElementById('uploadFile');
+            const resultEl = document.getElementById('mediaResult');
 
-        form.addEventListener('submit', async (event) => {
-            event.preventDefault(); // Prevent the default form submission
-
-            const prompt = promptInput.value;
-            const youtubeUrl = youtubeUrlInput.value;
-
-            // Basic validation
-            if (!prompt || !youtubeUrl) {
-                resultDiv.textContent = 'Please fill out both fields.';
-                resultDiv.classList.remove('hidden');
+            if (!fileInput.files.length) {
+                resultEl.innerHTML = "Please upload an image or video.";
                 return;
             }
 
-            // Disable button and show loading message
-            generateButton.disabled = true;
-            generateButton.textContent = 'Analyzing...';
-            resultDiv.textContent = 'Please wait, analyzing the video. This may take a moment...';
-            resultDiv.classList.remove('hidden');
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append("file", file);
+
+            resultEl.innerHTML = '<span class="loading">Analyzing... This may take a moment.</span>';
 
             try {
-                const response = await fetch('/generate', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        prompt: prompt,
-                        youtubeUrl: youtubeUrl
-                    }),
+                const response = await fetch("/analyze-media", {
+                    method: "POST",
+                    body: formData
                 });
 
-                if (!response.ok) {
-                    const errorData = await response.json();
-                    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
-                }
-
                 const data = await response.json();
-                resultDiv.textContent = data.result;
 
-            } catch (error) {
-                console.error('Error:', error);
-                resultDiv.textContent = `An error occurred: ${error.message}`;
-            } finally {
-                // Re-enable the button
-                generateButton.disabled = false;
-                generateButton.textContent = 'Generate';
+                if (response.ok) {
+                    resultEl.innerHTML =
+                        `<strong>Deepfake Confidence:</strong> ${data.confidence}%<br><br>
+                        <strong>Analysis:</strong><br>${data.analysis}<br><br>
+                        ${data.frameCount ? `<strong>Frames analyzed:</strong> ${data.frameCount}<br>` : ""}`;
+                } else {
+                    resultEl.innerHTML = `<strong>Error:</strong> ${data.error}`;
+                }
+            } catch (err) {
+                resultEl.innerHTML = `<strong>Error:</strong> Failed to contact server.`;
             }
-        });
+        }
     </script>
-
 </body>
 
 </html>
