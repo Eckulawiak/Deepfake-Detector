@@ -2,6 +2,7 @@
   "name": "gemini-api",
   "version": "1.0.0",
   "main": "index.js",
+  "type": "module",
   "scripts": {
     "start": "node server.js"
   },
@@ -10,11 +11,12 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@google/genai": "^1.29.0",
+    "@distube/ytdl-core": "^4.16.12",
+    "@google/genai": "^1.30.0",
+    "@google/generative-ai": "^0.24.1",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
-    "node": "^20.19.6",
-    "ytdl-core": "^4.11.5"
+    "node": "^20.19.6"
   }
 }

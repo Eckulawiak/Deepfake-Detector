@@ -1,8 +1,8 @@
 // server.js
 import "dotenv/config";
 import express from "express";
-import { GoogleGenerativeAI } from "@google/genai";
-import ytdl from "ytdl-core";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+import ytdl from "@distube/ytdl-core";
 import { PassThrough } from "stream";
 
 // Initialize Express app
